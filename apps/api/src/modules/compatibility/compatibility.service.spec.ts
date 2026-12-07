@@ -28,6 +28,7 @@ describe('CompatibilityService', () => {
               callback: (tx: typeof transactionClient) => unknown,
             ) => callback(transactionClient),
             compatibility: { findMany },
+            friendship: { findMany: vi.fn().mockResolvedValue([]) },
           },
         },
       ],

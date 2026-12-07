@@ -1,3 +1,5 @@
+import { DiscoveryModule } from './modules/discovery/discovery.module.js';
+import { FriendsModule } from './modules/friends/friends.module.js';
 import { CompatibilityModule } from './modules/compatibility/compatibility.module.js';
 import { SpotifyModule } from './modules/integrations/spotify/spotify.module.js';
 import { CacheModule } from './cache/cache.module.js';
@@ -32,6 +34,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
     ]),
 
     DatabaseModule,
+    DiscoveryModule,
+    FriendsModule,
     CompatibilityModule,
     SpotifyModule,
     CacheModule,

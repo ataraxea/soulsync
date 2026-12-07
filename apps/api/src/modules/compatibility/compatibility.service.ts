@@ -1,4 +1,10 @@
 import {
+  isBlocked,
+  lockUserPair,
+  getBlockedUserIds,
+} from '../../common/social/social.utils.js';
+
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -80,6 +86,24 @@ export class CompatibilityService {
         throw new BadRequestException(
           'Cannot compare yourself with yourself',
         );
+      }
+
+      await lockUserPair(tx, userId, target.id);
+
+      if (await isBlocked(tx, userId, target.id)) {
+        throw new NotFoundException('User not found');
+      }
+
+      const visibleTarget = await tx.user.findFirst({
+        where: {
+          id: target.id,
+          isPublic: true,
+        },
+        select: { id: true },
+      });
+
+      if (!visibleTarget) {
+        throw new NotFoundException('User not found');
       }
 
       const [firstUserId, secondUserId] =
@@ -250,16 +274,21 @@ export class CompatibilityService {
   }
 
   async getMyMatches(userId: string, limit: number) {
+    const blockedIds = await getBlockedUserIds(
+      this.prisma,
+      userId,
+    );
+
     const matches = await this.prisma.compatibility.findMany({
       where: {
         OR: [
           {
             firstUserId: userId,
-            secondUser: { isPublic: true },
+            secondUser: { isPublic: true, id: { notIn: blockedIds } },
           },
           {
             secondUserId: userId,
-            firstUser: { isPublic: true },
+            firstUser: { isPublic: true, id: { notIn: blockedIds } },
           },
         ],
         algorithmVersion: '1.0',
