@@ -25,7 +25,7 @@ const navigation = [
   { href: '/playlists', label: 'Playlists', Icon: ListMusic },
   { href: '/music-dna', label: 'Music DNA', Icon: AudioLines },
   { href: '/profile', label: 'Profile', Icon: UserRound },
-  { href: '/spotify', label: 'Spotify', Icon: Radio },
+  { href: '/spotify', label: 'Music', Icon: Radio },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -60,10 +60,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[.07] bg-surface px-5 py-7 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-white/[.07] bg-surface px-5 py-7 lg:flex">
         <div className="px-2"><Logo /></div>
 
-        <div className="ss-eyebrow mb-4 mt-14 px-3 text-muted">Your universe</div>
+        <div className="ss-eyebrow mb-4 mt-9 px-3 text-muted">Your universe</div>
 
         <nav className="space-y-2">
           {navigation.map(({ href, label, Icon }) => {
@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-4 rounded-xl px-4 py-3.5 text-sm font-semibold ${
+                className={`flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-sm font-semibold ${
                   active ? 'bg-lime text-background' : 'text-muted hover:bg-raised hover:text-white'
                 }`}
               >
@@ -84,8 +84,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="mt-auto">
-          <div className="mb-6 overflow-hidden rounded-2xl border border-violet/20 bg-violet/10 p-5">
+        <div className="mt-auto shrink-0 pt-6">
+          <div className="ss-sidebar-promo mb-4 overflow-hidden rounded-2xl border border-violet/20 bg-violet/10 p-5">
             <AudioLines size={26} className="text-lime" />
             <h3 className="mt-3 text-xl font-bold">Stay in sync.</h3>
             <p className="mt-2 text-xs leading-relaxed text-muted">

@@ -52,6 +52,15 @@ export default function DashboardPage() {
     queryFn: () => api<SpotifyStatus>('/integrations/spotify/status'),
   });
 
+  const musicProfile = useQuery({
+    queryKey: ['music-profile'],
+    queryFn: () => api<{
+      artists: unknown[];
+      tracks: unknown[];
+      genres: unknown[];
+    }>('/profiles/me'),
+  });
+
   const completion = stats.data?.profileCompletion;
 
   return (
@@ -94,10 +103,10 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {[
-          { label: 'Profile completion', value: completion === undefined ? 'Ã¢â‚¬â€' : `${completion}%`, Icon: AudioLines, color: '#a8ff35' },
-          { label: 'Favorite artists', value: stats.data?.artistCount ?? 'Ã¢â‚¬â€', Icon: Headphones, color: '#7c5cff' },
-          { label: 'Favorite tracks', value: stats.data?.trackCount ?? 'Ã¢â‚¬â€', Icon: Music2, color: '#ff4fd8' },
-          { label: 'Your genres', value: stats.data?.genreCount ?? 'Ã¢â‚¬â€', Icon: Disc3, color: '#19f0c1' },
+          { label: 'Profile completion', value: completion === undefined ? '-' : `${completion}%`, Icon: AudioLines, color: '#a8ff35' },
+          { label: 'Favorite artists', value: musicProfile.data?.artists.length ?? '-', Icon: Headphones, color: '#7c5cff' },
+          { label: 'Favorite tracks', value: musicProfile.data?.tracks.length ?? '-', Icon: Music2, color: '#ff4fd8' },
+          { label: 'Your genres', value: musicProfile.data?.genres.length ?? '-', Icon: Disc3, color: '#19f0c1' },
         ].map(({ label, value, Icon, color }) => (
           <article key={label} className="ss-panel p-5">
             <div className="flex items-center justify-between">

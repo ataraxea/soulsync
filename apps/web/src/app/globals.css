@@ -185,3 +185,15 @@ a {
     transition-duration: .01ms !important;
   }
 }
+
+/* Search inputs */
+.ss-input.ss-search-input {
+  padding-left: 48px;
+}
+
+/* Compact desktop sidebar */
+@media (max-height: 850px) {
+  .ss-sidebar-promo {
+    display: none;
+  }
+}

@@ -95,7 +95,7 @@ export default function DiscoverPage() {
                 </div>
 
                 <p className="mt-3 text-xs text-muted">
-                  {match.confidence}% profile coverage Â· {match.sharedCounts.artists} shared artists
+                  {match.confidence}% profile coverage | {match.sharedCounts.artists} shared artists
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-2">

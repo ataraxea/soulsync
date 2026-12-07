@@ -26,9 +26,9 @@ export class SpotifySearchDto {
   @Length(2, 100)
   q!: string;
 
-  @ApiPropertyOptional({ enum: ['artist', 'track'], default: 'track' })
-  @IsIn(['artist', 'track'])
-  type: 'artist' | 'track' = 'track';
+  @ApiPropertyOptional({ enum: ['artist', 'track', 'album'], default: 'track' })
+  @IsIn(['artist', 'track', 'album'])
+  type: 'artist' | 'track' | 'album' = 'track';
 
   @ApiPropertyOptional({ default: 10, maximum: 10 })
   @Type(() => Number)
