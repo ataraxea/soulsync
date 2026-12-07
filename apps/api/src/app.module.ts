@@ -1,3 +1,5 @@
+import { SpotifyModule } from './modules/integrations/spotify/spotify.module.js';
+import { CacheModule } from './cache/cache.module.js';
 import { ProfilesModule } from './modules/profiles/profiles.module.js';
 import { MusicModule } from './modules/music/music.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -29,6 +31,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
     ]),
 
     DatabaseModule,
+    SpotifyModule,
+    CacheModule,
     HealthModule,
     AuthModule,
     ProfilesModule,
