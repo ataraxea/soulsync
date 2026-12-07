@@ -1,3 +1,4 @@
+import { retryUniqueConflict } from './retry-unique-conflict.js';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { MusicBrainzClient } from './musicbrainz.client.js';
@@ -31,7 +32,7 @@ export class ExternalCatalogService {
   }
 
   private saveArtist(artist: ExternalArtist) {
-    return this.prisma.artist.upsert({
+    return retryUniqueConflict(() => this.prisma.artist.upsert({
       where: {
         musicbrainzId: artist.mbid,
       },
@@ -47,7 +48,7 @@ export class ExternalCatalogService {
         imageUrl: true,
         musicbrainzId: true,
       },
-    });
+    }));
   }
 
   async importItem(dto: ImportCatalogItemDto) {
@@ -78,7 +79,7 @@ export class ExternalCatalogService {
       description: null,
     });
 
-    return this.prisma.track.upsert({
+    return retryUniqueConflict(() => this.prisma.track.upsert({
       where: {
         musicbrainzId: track.mbid,
       },
@@ -93,6 +94,6 @@ export class ExternalCatalogService {
       include: {
         artist: true,
       },
-    });
+    }));
   }
 }
