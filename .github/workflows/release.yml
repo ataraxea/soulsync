@@ -62,7 +62,17 @@ jobs:
             exit 0
           fi
 
-          gh release create "$RELEASE_TAG" \
-            --verify-tag \
-            --title "SoulSync $RELEASE_TAG" \
+          args=(
+            "$RELEASE_TAG"
+            --verify-tag
+            --title "SoulSync $RELEASE_TAG"
             --generate-notes
+          )
+
+          notes="docs/release-${RELEASE_TAG}.md"
+
+          if [[ -f "$notes" ]]; then
+            args+=(--notes-file "$notes")
+          fi
+
+          gh release create "${args[@]}"

@@ -1,3 +1,4 @@
+import { DesktopOnly } from '@/components/layout/desktop-only';
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { Providers } from '@/components/providers/providers';
@@ -27,7 +28,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${space.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers><DesktopOnly />
+          <div className="ss-desktop-app">
+            {children}
+          </div></Providers>
       </body>
     </html>
   );
