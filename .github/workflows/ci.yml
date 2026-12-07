@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Tests, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      DATABASE_URL: postgresql://soulsync:soulsync@localhost:5432/soulsync
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.26.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+
+      - name: Backend typecheck
+        run: pnpm --filter @soulsync/api exec tsc --noEmit
+
+      - name: Backend lint
+        run: pnpm --filter @soulsync/api lint
+
+      - name: Backend unit tests
+        run: pnpm --filter @soulsync/api exec vitest run
+
+      - name: Backend build
+        run: pnpm --filter @soulsync/api build
+
+      - name: Frontend typecheck
+        run: pnpm --filter @soulsync/web typecheck
+
+      - name: Frontend lint
+        run: pnpm --filter @soulsync/web lint
+
+      - name: Frontend build
+        run: pnpm --filter @soulsync/web build
+
+      - name: Production dependency audit
+        run: pnpm audit --prod
+
+      - name: Full dependency audit
+        run: pnpm audit
+
+  migrations:
+    name: Database migration verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: soulsync
+          POSTGRES_PASSWORD: soulsync
+          POSTGRES_DB: soulsync
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U soulsync -d soulsync"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://soulsync:soulsync@localhost:5432/soulsync
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.26.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+
+      - name: Apply migrations to a fresh database
+        run: pnpm --filter @soulsync/api exec prisma migrate deploy
+
+      - name: Verify migration status
+        run: pnpm --filter @soulsync/api exec prisma migrate status
