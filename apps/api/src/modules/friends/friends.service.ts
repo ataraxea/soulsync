@@ -9,6 +9,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import {
   lockUserPair,
+  revokeSharedPlaylistMemberships,
   userPair,
 } from '../../common/social/social.utils.js';
 import {
@@ -167,6 +168,12 @@ export class FriendsService {
       await tx.friendship.delete({
         where: { id: relation.id },
       });
+
+      await revokeSharedPlaylistMemberships(
+        tx,
+        userId,
+        targetId,
+      );
     });
   }
 
@@ -220,6 +227,12 @@ export class FriendsService {
       await tx.compatibility.deleteMany({
         where: { firstUserId, secondUserId },
       });
+
+      await revokeSharedPlaylistMemberships(
+        tx,
+        userId,
+        targetId,
+      );
     });
   }
 

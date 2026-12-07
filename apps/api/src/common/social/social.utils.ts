@@ -64,3 +64,24 @@ export async function getBlockedUserIds(
       : relation.senderId,
   );
 }
+
+export async function revokeSharedPlaylistMemberships(
+  tx: Prisma.TransactionClient,
+  first: string,
+  second: string,
+): Promise<void> {
+  await tx.playlistMember.deleteMany({
+    where: {
+      OR: [
+        {
+          userId: first,
+          playlist: { ownerId: second },
+        },
+        {
+          userId: second,
+          playlist: { ownerId: first },
+        },
+      ],
+    },
+  });
+}

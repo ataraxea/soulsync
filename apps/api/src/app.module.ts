@@ -1,3 +1,4 @@
+import { PlaylistsModule } from './modules/playlists/playlists.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { FriendsModule } from './modules/friends/friends.module.js';
 import { CompatibilityModule } from './modules/compatibility/compatibility.module.js';
@@ -34,6 +35,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
     ]),
 
     DatabaseModule,
+    PlaylistsModule,
     DiscoveryModule,
     FriendsModule,
     CompatibilityModule,

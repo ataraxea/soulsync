@@ -1,0 +1,17 @@
+apps/api/src/app.module.ts
+apps/api/src/common/social/pagination.dto.ts
+apps/api/src/common/social/social.utils.ts
+apps/api/src/modules/compatibility/compatibility.service.spec.ts
+apps/api/src/modules/compatibility/compatibility.service.ts
+apps/api/src/modules/discovery/discovery.controller.ts
+apps/api/src/modules/discovery/discovery.module.ts
+apps/api/src/modules/discovery/discovery.service.spec.ts
+apps/api/src/modules/discovery/discovery.service.ts
+apps/api/src/modules/discovery/dto/discovery.dto.ts
+apps/api/src/modules/discovery/recommendation.utils.spec.ts
+apps/api/src/modules/discovery/recommendation.utils.ts
+apps/api/src/modules/friends/friends.controller.ts
+apps/api/src/modules/friends/friends.module.ts
+apps/api/src/modules/friends/friends.service.spec.ts
+apps/api/src/modules/friends/friends.service.ts
+docs/discovery-and-friends.md

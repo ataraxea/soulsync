@@ -34,6 +34,7 @@ describe('FriendsService', () => {
     friendship,
     user,
     compatibility,
+    playlistMember: { deleteMany: vi.fn() },
     $queryRaw: vi.fn(),
   };
 
