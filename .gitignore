@@ -29,3 +29,5 @@ Thumbs.db
 .turbo/
 .cache/
 *.tsbuildinfo
+# Generated Prisma Client
+apps/api/src/generated/prisma/

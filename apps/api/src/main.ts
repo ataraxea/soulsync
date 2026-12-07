@@ -10,6 +10,7 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1');
+  app.enableShutdownHooks();
 
   app.use(helmet());
 
@@ -48,3 +49,4 @@ async function bootstrap(): Promise<void> {
 }
 
 void bootstrap();
+

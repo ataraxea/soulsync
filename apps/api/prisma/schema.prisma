@@ -1,0 +1,276 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MusicProvider {
+  MANUAL
+  SPOTIFY
+  LASTFM
+  IMPORT
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+}
+
+enum PlaylistVisibility {
+  PRIVATE
+  FRIENDS
+  PUBLIC
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  displayName  String
+  avatarUrl    String?
+  bio          String?  @db.VarChar(500)
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  musicProfile  MusicProfile?
+  musicAccounts MusicAccount[]
+  sessions      RefreshSession[]
+
+  sentFriendships     Friendship[] @relation("FriendshipSender")
+  receivedFriendships Friendship[] @relation("FriendshipReceiver")
+
+  matchesAsFirst  Compatibility[] @relation("MatchFirst")
+  matchesAsSecond Compatibility[] @relation("MatchSecond")
+
+  ownedPlaylists Playlist[]
+  memberships    PlaylistMember[]
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model MusicProfile {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @unique @db.Uuid
+  source    MusicProvider @default(MANUAL)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artists ProfileArtist[]
+  tracks  ProfileTrack[]
+  genres  ProfileGenre[]
+}
+
+model MusicAccount {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  provider       MusicProvider
+  providerUserId String
+  accessToken    String?
+  refreshToken   String?
+  expiresAt      DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@unique([provider, providerUserId])
+}
+
+model Artist {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  normalizedName String
+  imageUrl       String?
+  spotifyId      String?  @unique
+  lastfmId       String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tracks   Track[]
+  genres   ArtistGenre[]
+  profiles ProfileArtist[]
+
+  @@index([normalizedName])
+}
+
+model Track {
+  id              String   @id @default(uuid()) @db.Uuid
+  artistId        String   @db.Uuid
+  title           String
+  normalizedTitle String
+  album           String?
+  durationMs      Int?
+  imageUrl        String?
+  spotifyId       String?  @unique
+  lastfmId        String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  profiles  ProfileTrack[]
+  playlists PlaylistTrack[]
+
+  @@index([artistId, normalizedTitle])
+}
+
+model Genre {
+  id   String @id @default(uuid()) @db.Uuid
+  name String
+  slug String @unique
+
+  artists  ArtistGenre[]
+  profiles ProfileGenre[]
+}
+
+model ArtistGenre {
+  artistId String @db.Uuid
+  genreId  String @db.Uuid
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  genre  Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([artistId, genreId])
+  @@index([genreId])
+}
+
+model ProfileArtist {
+  profileId String @db.Uuid
+  artistId  String @db.Uuid
+  weight    Float  @default(1)
+  rank      Int?
+
+  profile MusicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  artist  Artist       @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, artistId])
+  @@index([artistId])
+}
+
+model ProfileTrack {
+  profileId String @db.Uuid
+  trackId   String @db.Uuid
+  weight    Float  @default(1)
+  rank      Int?
+
+  profile MusicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  track   Track        @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, trackId])
+  @@index([trackId])
+}
+
+model ProfileGenre {
+  profileId String @db.Uuid
+  genreId   String @db.Uuid
+  weight    Float  @default(1)
+
+  profile MusicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  genre   Genre        @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, genreId])
+  @@index([genreId])
+}
+
+model Friendship {
+  id         String           @id @default(uuid()) @db.Uuid
+  senderId   String           @db.Uuid
+  receiverId String           @db.Uuid
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  sender   User @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@index([senderId, status])
+}
+
+model Compatibility {
+  id               String   @id @default(uuid()) @db.Uuid
+  firstUserId      String   @db.Uuid
+  secondUserId     String   @db.Uuid
+  score            Float
+  artistScore      Float
+  trackScore       Float
+  genreScore       Float
+  algorithmVersion String   @default("1.0")
+  calculatedAt     DateTime @default(now())
+
+  firstUser  User @relation("MatchFirst", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser User @relation("MatchSecond", fields: [secondUserId], references: [id], onDelete: Cascade)
+
+  @@unique([firstUserId, secondUserId])
+  @@index([secondUserId])
+  @@index([score])
+  @@index([calculatedAt])
+}
+
+model Playlist {
+  id          String             @id @default(uuid()) @db.Uuid
+  ownerId     String             @db.Uuid
+  name        String
+  description String?
+  coverUrl    String?
+  visibility  PlaylistVisibility @default(PRIVATE)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members PlaylistMember[]
+  tracks  PlaylistTrack[]
+
+  @@index([ownerId])
+}
+
+model PlaylistMember {
+  playlistId String   @db.Uuid
+  userId     String   @db.Uuid
+  joinedAt   DateTime @default(now())
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, userId])
+  @@index([userId])
+}
+
+model PlaylistTrack {
+  playlistId String   @db.Uuid
+  trackId    String   @db.Uuid
+  position   Int
+  addedAt    DateTime @default(now())
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  track    Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, trackId])
+  @@unique([playlistId, position])
+  @@index([trackId])
+}

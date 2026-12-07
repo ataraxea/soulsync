@@ -18,7 +18,11 @@
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs -f",
     "infra:status": "docker compose ps",
-    "infra:restart": "docker compose restart"
+    "infra:restart": "docker compose restart",
+    "db:generate": "pnpm --filter @soulsync/api db:generate",
+    "db:migrate": "pnpm --filter @soulsync/api db:migrate",
+    "db:studio": "pnpm --filter @soulsync/api db:studio",
+    "db:status": "pnpm --filter @soulsync/api db:status"
   },
   "packageManager": "pnpm@12.26.0"
 }
