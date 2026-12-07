@@ -1,3 +1,6 @@
+import { ProfilesModule } from './modules/profiles/profiles.module.js';
+import { MusicModule } from './modules/music/music.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -28,6 +31,9 @@ import { AuthModule } from './modules/auth/auth.module.js';
     DatabaseModule,
     HealthModule,
     AuthModule,
+    ProfilesModule,
+    MusicModule,
+    UsersModule,
   ],
 
   controllers: [AppController],

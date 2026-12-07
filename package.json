@@ -22,7 +22,8 @@
     "db:generate": "pnpm --filter @soulsync/api db:generate",
     "db:migrate": "pnpm --filter @soulsync/api db:migrate",
     "db:studio": "pnpm --filter @soulsync/api db:studio",
-    "db:status": "pnpm --filter @soulsync/api db:status"
+    "db:status": "pnpm --filter @soulsync/api db:status",
+    "db:seed": "pnpm --filter @soulsync/api db:seed"
   },
   "packageManager": "pnpm@12.26.0"
 }
