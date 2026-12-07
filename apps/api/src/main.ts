@@ -1,4 +1,5 @@
-﻿import { ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -13,6 +14,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   app.use(helmet());
+  app.use(cookieParser());
 
   app.enableCors({
     origin: config.get<string>('FRONTEND_URL', 'http://localhost:3000'),
