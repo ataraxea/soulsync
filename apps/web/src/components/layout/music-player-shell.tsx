@@ -1,5 +1,7 @@
 'use client';
 
+import { ToastViewport } from '@/components/ui/toast-viewport';
+
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -46,6 +48,7 @@ function PlayerContent({
       </div>
 
       {user && <GlobalMusicPlayer />}
+      {user && <ToastViewport />}
     </>
   );
 }

@@ -62,6 +62,7 @@ export default function PlaylistDetailsPage() {
   });
 
   const edit = useMutation({
+    meta: { successToast: 'Playlist updated.' },
     mutationFn: ({ path, method, body }: EditAction) =>
       api(`/playlists/${id}${path}`, {
         method,

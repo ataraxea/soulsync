@@ -56,6 +56,7 @@ export function AvatarEditor() {
   }
 
   const upload = useMutation({
+    meta: { successToast: 'Profile photo updated.' },
     mutationFn: async () => {
       if (!file) throw new Error('Choose an image first');
 

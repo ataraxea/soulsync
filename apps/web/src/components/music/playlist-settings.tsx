@@ -78,6 +78,7 @@ export function PlaylistSettings({
   }
 
   const save = useMutation({
+    meta: { successToast: 'Playlist settings updated.' },
     mutationFn: async () => {
       if (!name.trim()) {
         throw new Error('Playlist name is required');

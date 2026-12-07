@@ -122,6 +122,7 @@ export default function MusicPage() {
 
 
   const disconnect = useMutation({
+    meta: { successToast: 'Spotify account disconnected.' },
     mutationFn: () =>
       api('/integrations/spotify/disconnect', {
         method: 'DELETE',

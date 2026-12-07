@@ -1,5 +1,7 @@
 'use client';
 
+import { PageSkeleton } from '@/components/ui/page-skeleton';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -82,7 +84,7 @@ export function MusicDnaEditor() {
   });
 
   if (profile.isPending) {
-    return <p className="text-muted">Loading your Music DNA...</p>;
+    return <PageSkeleton />;
   }
 
   if (profile.isError) {
@@ -163,6 +165,7 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
   }
 
   const save = useMutation({
+    meta: { successToast: 'Your Music DNA has been saved.' },
     mutationFn: async () => {
       const saved: Category[] = [];
 
