@@ -1,26 +1,24 @@
 import { Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
-import { AudioLines, LoaderCircle } from 'lucide-react';
+import { MusicPlayerShell } from '@/components/layout/music-player-shell';
 
-export default function ApplicationLayout({
+export default function AuthenticatedLayout({
   children,
-}: { children: React.ReactNode }) {
+}: {
+  children: ReactNode;
+}) {
   return (
-    <Suspense fallback={
-      <div className="grid min-h-screen place-items-center">
-        <div className="text-center">
-          <AudioLines size={48} className="mx-auto text-lime" />
-          <LoaderCircle
-            size={24}
-            className="mx-auto mt-5 animate-spin text-muted"
-          />
-          <p className="mt-4 text-sm text-muted">
-            Finding your frequency...
-          </p>
+    <Suspense
+      fallback={
+        <div className="grid min-h-screen place-items-center">
+          <div className="size-10 animate-spin rounded-full border-2 border-lime border-t-transparent" />
         </div>
-      </div>
-    }>
-      <AppShell>{children}</AppShell>
+      }
+    >
+      <MusicPlayerShell>
+        <AppShell>{children}</AppShell>
+      </MusicPlayerShell>
     </Suspense>
   );
 }

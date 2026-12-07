@@ -197,3 +197,61 @@ a {
     display: none;
   }
 }
+
+/* Global music player */
+.ss-global-player {
+  position: fixed;
+  z-index: 40;
+  right: 24px;
+  bottom: 24px;
+  width: min(440px, calc(100vw - 48px));
+}
+
+.ss-global-player-panel {
+  overflow: hidden;
+  border: 1px solid rgba(168, 255, 53, .18);
+  border-radius: 24px;
+  background: #1a1628;
+  box-shadow: 0 16px 70px rgba(0, 0, 0, .55);
+}
+
+.ss-global-player-embed {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows .25s ease, opacity .2s ease;
+}
+
+.ss-global-player-embed[data-expanded="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ss-player-active {
+  padding-bottom: 110px;
+}
+
+@media (max-width: 1023px) {
+  .ss-global-player {
+    right: 12px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    width: min(440px, calc(100vw - 24px));
+  }
+
+  .ss-player-active {
+    padding-bottom: 180px;
+  }
+}
+
+@media (max-height: 600px) {
+  .ss-global-player-embed iframe {
+    max-height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-global-player-embed {
+    transition: none;
+  }
+}

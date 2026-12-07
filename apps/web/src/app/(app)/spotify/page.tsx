@@ -31,7 +31,7 @@ import type {
 import { TrackRow } from '@/components/music/track-row';
 import { AlbumCard } from '@/components/music/album-card';
 import { ArtistCard } from '@/components/music/artist-card';
-import { SpotifyPlayer } from '@/components/music/spotify-player';
+import { useMusicPlayer } from '@/components/providers/music-player-provider';
 
 const searchTypes = [
   { id: 'track', label: 'Tracks', Icon: Music2 },
@@ -47,7 +47,7 @@ const periods = [
 
 export default function MusicPage() {
   const client = useQueryClient();
-  const [playing, setPlaying] = useState<PlaybackItem | null>(null);
+  const { play, close } = useMusicPlayer();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [type, setType] = useState<SearchType>('track');
@@ -127,7 +127,7 @@ export default function MusicPage() {
         method: 'DELETE',
       }),
     onSuccess: async () => {
-      setPlaying(null);
+      close();
       setSearch('');
       setQuery('');
 
@@ -142,15 +142,7 @@ export default function MusicPage() {
   });
 
   function playMusic(item: PlaybackItem) {
-    setPlaying(item);
-
-    requestAnimationFrame(() => {
-      document.getElementById('spotify-player')
-        ?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-    });
+    play(item);
   }
 
   const favoriteAlbums = Array.from(
@@ -367,12 +359,7 @@ export default function MusicPage() {
             </div>
           </section>
 
-          {playing && (
-            <SpotifyPlayer
-              item={playing}
-              onClose={() => setPlaying(null)}
-            />
-          )}
+          
 
           {query ? (
             <section className="space-y-5">
