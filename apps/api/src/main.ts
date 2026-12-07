@@ -1,3 +1,5 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { resolve } from 'node:path';
 import cookieParser from 'cookie-parser';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -7,13 +9,31 @@ import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
 
   app.use(helmet());
+
+  app.useStaticAssets(
+    resolve(process.cwd(), 'uploads', 'avatars'),
+    {
+      prefix: '/uploads/avatars/',
+      index: false,
+      setHeaders: (response) => {
+        response.setHeader(
+          'Cross-Origin-Resource-Policy',
+          'cross-origin',
+        );
+        response.setHeader(
+          'X-Content-Type-Options',
+          'nosniff',
+        );
+      },
+    },
+  );
   app.use(cookieParser());
 
   app.enableCors({

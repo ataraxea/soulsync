@@ -31,3 +31,6 @@ Thumbs.db
 *.tsbuildinfo
 # Generated Prisma Client
 apps/api/src/generated/prisma/
+
+# User uploads
+apps/api/uploads/
