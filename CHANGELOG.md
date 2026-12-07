@@ -6,15 +6,7 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
-### Added
-
-- Automated GitHub Actions CI pipeline.
-- Automated GitHub Releases.
-- Database migration verification.
-- Dependency security audits.
-- Dependabot configuration.
-
-## [1.0.0] - Planned
+## [1.0.0] - 2026-12-07
 
 ### Added
 
@@ -39,6 +31,15 @@ The project follows Semantic Versioning.
 - Toast notifications and loading states.
 - Custom error and not-found pages.
 - Unit tests and security smoke tests.
+
+### Development and automation
+
+- Automated GitHub Actions CI pipeline.
+- Automated GitHub Releases.
+- Database migration verification.
+- Dependency security audits.
+- Dependabot configuration.
+- Project architecture and setup documentation.
 
 ### Security
 
