@@ -7,14 +7,14 @@ import {
   Disc3,
   Headphones,
   Music2,
-  Plus,
-  Search,
   X,
   LoaderCircle,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { UnifiedCatalogSearch } from '@/components/music/unified-catalog-search';
 import { api, jsonBody } from '@/lib/api';
-import type { Page } from '@/lib/types';
+
 
 type Category = 'artists' | 'tracks' | 'genres';
 
@@ -96,12 +96,11 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
   const client = useQueryClient();
 
   const [category, setCategory] = useState<Category>('artists');
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [draft, setDraft] = useState(() => fromProfile(initialProfile));
   const [dirty, setDirty] = useState<Category[]>([]);
+  const [catalogBusy, setCatalogBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [resetOpen, setResetOpen] = useState(false);
 
   const active = categories.find(item => item.id === category)!;
   const selected = draft[category];
@@ -112,21 +111,7 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
     ).length / 3 * 100,
   );
 
-  const catalog = useQuery({
-    queryKey: ['dna-catalog', category, query, page],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '20',
-      });
 
-      if (query) params.set('q', query);
-
-      return api<Page<CatalogItem>>(
-        `/music/${category}?${params}`,
-      );
-    },
-  });
 
   function change(items: Preference[]) {
     setDraft(previous => ({
@@ -144,12 +129,27 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
   }
 
   function add(item: CatalogItem) {
-    if (
-      selected.length >= 100 ||
-      selected.some(pref => pref.id === item.id)
-    ) return;
+    setDraft(previous => {
+      const items = previous[category];
 
-    change([...selected, toPreference(item)]);
+      if (
+        items.length >= 100 ||
+        items.some(pref => pref.id === item.id)
+      ) return previous;
+
+      return {
+        ...previous,
+        [category]: [...items, toPreference(item)],
+      };
+    });
+
+    setDirty(previous =>
+      previous.includes(category)
+        ? previous
+        : [...previous, category],
+    );
+
+    setMessage('');
   }
 
   function remove(id: string) {
@@ -236,12 +236,9 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
         {categories.map(({ id, name, Icon, color }) => (
           <button
             key={id}
-            disabled={save.isPending}
+            disabled={save.isPending || catalogBusy}
             onClick={() => {
               setCategory(id);
-              setSearch('');
-              setQuery('');
-              setPage(1);
             }}
             className="flex flex-col items-center gap-2 rounded-2xl border p-4 sm:flex-row sm:justify-center"
             style={{
@@ -261,103 +258,26 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <section className="ss-panel p-5 md:p-7">
-          <h2 className="text-3xl font-bold">Explore {category}</h2>
+          <h2 className="text-3xl font-bold">
+            Explore {category}
+          </h2>
 
-          <p className="mt-2 text-sm text-muted">
-            Choose music from the SoulSync catalog.
+          <p className="mb-6 mt-2 text-sm text-muted">
+            {category === 'artists'
+              ? 'Find the artists you love.'
+              : category === 'tracks'
+                ? 'Find the songs that define you.'
+                : 'Explore your favorite music genres.'}
           </p>
 
-          <form
-            className="my-6 flex gap-2"
-            onSubmit={event => {
-              event.preventDefault();
-              setQuery(search.trim());
-              setPage(1);
-            }}
-          >
-            <input
-              className="ss-input"
-              aria-label={`Search ${category}`}
-              placeholder={`Search ${category}...`}
-              value={search}
-              maxLength={100}
-              onChange={event => setSearch(event.target.value)}
-            />
-            <button type="submit" className="ss-button" aria-label="Search">
-              <Search size={20} />
-            </button>
-          </form>
-
-          {catalog.isPending && (
-            <p className="text-sm text-muted">Loading catalog...</p>
-          )}
-
-          {catalog.isError && (
-            <p role="alert" className="text-red-300">
-              {catalog.error.message}
-            </p>
-          )}
-
-          <div className="space-y-2">
-            {catalog.data?.items.map(item => {
-              const exists = selected.some(pref => pref.id === item.id);
-
-              return (
-                <button
-                  key={item.id}
-                  disabled={exists || save.isPending || selected.length >= 100}
-                  onClick={() => add(item)}
-                  className="flex w-full items-center gap-3 rounded-xl bg-background/50 p-3 text-left hover:bg-white/5"
-                >
-                  <span
-                    className="grid size-10 shrink-0 place-items-center rounded-lg"
-                    style={{ backgroundColor: `${active.color}20`, color: active.color }}
-                  >
-                    <active.Icon size={20} />
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      {item.name ?? item.title}
-                    </span>
-                    {item.artist && (
-                      <span className="block truncate text-xs text-muted">
-                        {item.artist.name}
-                      </span>
-                    )}
-                  </span>
-
-                  {exists
-                    ? <Check size={19} className="text-lime" />
-                    : <Plus size={19} className="text-muted" />}
-                </button>
-              );
-            })}
-
-            {catalog.data?.items.length === 0 && (
-              <p className="py-8 text-center text-muted">
-                Nothing found. Try a different search.
-              </p>
-            )}
-          </div>
-
-          <div className="mt-5 flex items-center justify-between gap-2">
-            <button
-              className="ss-button-secondary"
-              disabled={page === 1}
-              onClick={() => setPage(value => value - 1)}
-            >
-              Previous
-            </button>
-            <span className="text-sm text-muted">Page {page}</span>
-            <button
-              className="ss-button-secondary"
-              disabled={!catalog.data?.meta?.hasNextPage}
-              onClick={() => setPage(value => value + 1)}
-            >
-              Next
-            </button>
-          </div>
+          <UnifiedCatalogSearch
+            key={category}
+            category={category}
+            selectedIds={selected.map(item => item.id)}
+            disabled={save.isPending || selected.length >= 100}
+            onBusyChange={setCatalogBusy}
+            onAdd={add}
+          />
         </section>
 
         <section className="ss-panel p-5 md:p-7">
@@ -392,7 +312,7 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
                   </span>
 
                   <button
-                    disabled={save.isPending}
+                    disabled={save.isPending || catalogBusy}
                     aria-label={`Remove ${item.name}`}
                     className="p-2 text-muted hover:text-pink"
                     onClick={() => remove(item.id)}
@@ -407,7 +327,7 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
                   min={0}
                   max={100}
                   step={5}
-                  disabled={save.isPending}
+                  disabled={save.isPending || catalogBusy}
                   value={Math.round(item.weight * 100)}
                   onChange={event =>
                     updateWeight(item.id, Number(event.target.value) / 100)
@@ -443,9 +363,18 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="ss-button-secondary text-pink"
+            disabled={save.isPending || catalogBusy}
+            onClick={() => setResetOpen(true)}
+          >
+            Reset Music DNA
+          </button>
         <button
           className="ss-button"
-          disabled={!dirty.length || save.isPending}
+          disabled={!dirty.length || save.isPending || catalogBusy}
           onClick={() => save.mutate()}
         >
           {save.isPending
@@ -453,7 +382,28 @@ function Editor({ initialProfile }: { initialProfile: MusicProfile }) {
             : <Check size={19} />}
           Save my Music DNA
         </button>
+        </div>
       </section>
+
+      {resetOpen && (
+        <ConfirmDialog
+          title="Reset your Music DNA?"
+          description="All selected artists, tracks and genres will be cleared from your draft. Save your changes to apply the reset."
+          actionLabel="Reset"
+          pending={false}
+          onCancel={() => setResetOpen(false)}
+          onConfirm={() => {
+            setDraft({
+              artists: [],
+              tracks: [],
+              genres: [],
+            });
+            setDirty(['artists', 'tracks', 'genres']);
+            setMessage('');
+            setResetOpen(false);
+          }}
+        />
+      )}
 
       {message && <p role="status" className="text-lime">{message}</p>}
       {save.isError && (

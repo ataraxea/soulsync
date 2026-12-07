@@ -51,6 +51,7 @@ export class MusicService {
         select: {
           id: true,
           name: true,
+          musicbrainzId: true,
           imageUrl: true,
           genres: {
             select: {
@@ -97,6 +98,7 @@ export class MusicService {
         select: {
           id: true,
           title: true,
+          musicbrainzId: true,
           album: true,
           durationMs: true,
           imageUrl: true,

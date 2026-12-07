@@ -1,16 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Check, Disc3, Plus, Search, X } from 'lucide-react';
-import { api } from '@/lib/api';
-import type { Page } from '@/lib/types';
-
-interface CatalogTrack {
-  id: string;
-  title: string;
-  artist: { name: string };
-}
+import { X } from 'lucide-react';
+import { UnifiedCatalogSearch } from './unified-catalog-search';
 
 export function PlaylistTrackPicker({
   selectedIds,
@@ -23,30 +15,28 @@ export function PlaylistTrackPicker({
   onAdd: (id: string) => void;
   onClose: () => void;
 }) {
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-
-  const catalog = useQuery({
-    queryKey: ['playlist-catalog', query, page],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '20',
-      });
-
-      if (query) params.set('q', query);
-
-      return api<Page<CatalogTrack>>(`/music/tracks?${params}`);
-    },
-  });
+  const [importing, setImporting] = useState(false);
 
   return (
-    <section className="ss-panel p-6">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-3xl font-bold">Add tracks</h2>
+    <section className="ss-panel p-5 md:p-7">
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <div>
+          <div className="ss-eyebrow text-mint">
+            Expand your collection
+          </div>
+
+          <h2 className="mt-2 text-3xl font-bold">
+            Add tracks
+          </h2>
+
+          <p className="mt-2 text-sm text-muted">
+            Find any song and add it to your mix.
+          </p>
+        </div>
 
         <button
+          type="button"
+          disabled={pending || importing}
           onClick={onClose}
           aria-label="Close track search"
           className="p-2 text-muted hover:text-white"
@@ -55,98 +45,19 @@ export function PlaylistTrackPicker({
         </button>
       </div>
 
-      <form
-        className="my-5 flex gap-2"
-        onSubmit={event => {
-          event.preventDefault();
-          setQuery(search.trim());
-          setPage(1);
-        }}
-      >
-        <input
-          className="ss-input"
-          aria-label="Search tracks"
-          placeholder="Search songs or artists..."
-          value={search}
-          maxLength={100}
-          onChange={event => setSearch(event.target.value)}
-        />
+      <UnifiedCatalogSearch
+        category="tracks"
+        selectedIds={selectedIds}
+        disabled={pending || selectedIds.length >= 200}
+        onBusyChange={setImporting}
+        onAdd={item => onAdd(item.id)}
+      />
 
-        <button
-          type="submit"
-          className="ss-button"
-          aria-label="Search"
-        >
-          <Search size={20} />
-        </button>
-      </form>
-
-      {catalog.isPending && (
-        <p className="text-muted">Loading songs...</p>
-      )}
-
-      {catalog.isError && (
-        <p role="alert" className="text-red-300">
-          {catalog.error.message}
+      {selectedIds.length >= 200 && (
+        <p className="mt-4 text-sm text-muted">
+          This playlist has reached its 200 track limit.
         </p>
       )}
-
-      <div className="space-y-2">
-        {catalog.data?.items.map(track => {
-          const selected = selectedIds.includes(track.id);
-
-          return (
-            <div
-              key={track.id}
-              className="flex items-center gap-3 rounded-xl bg-background/50 p-3"
-            >
-              <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-violet/20">
-                <Disc3 className="text-violet" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{track.title}</p>
-                <p className="truncate text-sm text-muted">
-                  {track.artist.name}
-                </p>
-              </div>
-
-              <button
-                disabled={selected || pending || selectedIds.length >= 200}
-                onClick={() => onAdd(track.id)}
-                aria-label={`Add ${track.title}`}
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-lime/10 text-lime"
-              >
-                {selected ? <Check size={19} /> : <Plus size={19} />}
-              </button>
-            </div>
-          );
-        })}
-
-        {catalog.data?.items.length === 0 && (
-          <p className="py-8 text-center text-muted">No tracks found.</p>
-        )}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between">
-        <button
-          className="ss-button-secondary"
-          disabled={page === 1}
-          onClick={() => setPage(value => value - 1)}
-        >
-          Previous
-        </button>
-
-        <span className="text-sm text-muted">Page {page}</span>
-
-        <button
-          className="ss-button-secondary"
-          disabled={!catalog.data?.meta?.hasNextPage}
-          onClick={() => setPage(value => value + 1)}
-        >
-          Next
-        </button>
-      </div>
     </section>
   );
 }
