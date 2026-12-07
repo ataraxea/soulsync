@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import { createSpotifyRedirect } from './spotify-redirect.js';
 import {
   Body,
   Controller,
@@ -8,6 +10,8 @@ import {
   HttpStatus,
   Post,
   Query,
+  Redirect,
+  Logger,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -29,7 +33,12 @@ import {
 @ApiTags('Spotify Integration')
 @Controller('integrations/spotify')
 export class SpotifyController {
-  constructor(private readonly spotify: SpotifyService) {}
+  private readonly logger = new Logger(SpotifyController.name);
+
+  constructor(
+    private readonly spotify: SpotifyService,
+    private readonly config: ConfigService,
+  ) {}
 
   @Header('Cache-Control', 'no-store')
   @Post('connect')
@@ -45,12 +54,40 @@ export class SpotifyController {
   @Get('callback')
   @Header('Referrer-Policy', 'no-referrer')
   @ApiOperation({ summary: 'Handle Spotify authorization callback' })
-  callback(
+  @Redirect()
+  async callback(
     @Query('state') state: string,
     @Query('code') code?: string,
     @Query('error') error?: string,
   ) {
-    return this.spotify.callback(state, code, error);
+    const frontendUrl = this.config.getOrThrow<string>(
+      'FRONTEND_URL',
+    );
+
+    try {
+      const result = await this.spotify.callback(
+        state,
+        code,
+        error,
+      );
+
+      return createSpotifyRedirect(frontendUrl, {
+        ticket: result.ticket,
+      });
+    } catch (failure) {
+      this.logger.warn(
+        'Spotify OAuth callback failed: ' +
+        (failure instanceof Error
+          ? failure.name
+          : 'UnknownError'),
+      );
+
+      return createSpotifyRedirect(frontendUrl, {
+        error: error === 'access_denied'
+          ? 'access_denied'
+          : 'connection_failed',
+      });
+    }
   }
 
   @Header('Cache-Control', 'no-store')
@@ -103,7 +140,7 @@ export class SpotifyController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 30, ttl: 60000 } })
-  @ApiOperation({ summary: 'Search Spotify artists and tracks' })
+  @ApiOperation({ summary: 'Search Spotify artists, tracks and albums' })
   search(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: SpotifySearchDto,

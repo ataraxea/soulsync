@@ -16,7 +16,7 @@ import {
   Settings2,
   X,
 } from 'lucide-react';
-import { api, jsonBody } from '@/lib/api';
+import { api, refreshSession } from '@/lib/api';
 import type { SpotifyStatus } from '@/lib/types';
 import type {
   MusicTrack,
@@ -47,8 +47,6 @@ const periods = [
 
 export default function MusicPage() {
   const client = useQueryClient();
-
-  const [ticket, setTicket] = useState('');
   const [playing, setPlaying] = useState<PlaybackItem | null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -102,29 +100,26 @@ export default function MusicPage() {
   });
 
   const connect = useMutation({
-    mutationFn: () =>
-      api<{ authorizationUrl: string }>(
+    mutationFn: async () => {
+      const token = await refreshSession();
+
+      if (!token) {
+        throw new Error(
+          'Your session has expired. Please log in again.',
+        );
+      }
+
+      return api<{ authorizationUrl: string }>(
         '/integrations/spotify/connect',
         { method: 'POST' },
-      ),
+      );
+    },
     onSuccess: result => {
       window.location.assign(result.authorizationUrl);
     },
   });
 
-  const confirm = useMutation({
-    mutationFn: () =>
-      api('/integrations/spotify/confirm', {
-        method: 'POST',
-        body: jsonBody({ ticket: ticket.trim() }),
-      }),
-    onSuccess: async () => {
-      setTicket('');
-      await client.invalidateQueries({
-        queryKey: ['spotify-status'],
-      });
-    },
-  });
+
 
   const disconnect = useMutation({
     mutationFn: () =>
@@ -179,7 +174,6 @@ export default function MusicPage() {
   const errors = [
     status.error,
     connect.error,
-    confirm.error,
     disconnect.error,
   ].filter(Boolean);
 
@@ -249,33 +243,23 @@ export default function MusicPage() {
         </p>
       ))}
 
-      {!connected && !status.isPending && (
-        <section className="ss-panel p-6">
-          <h2 className="text-2xl font-bold">Complete your connection</h2>
+      {!connected && !status.isPending && !status.isError && (
+        <section className="ss-panel p-7">
+          <h2 className="text-2xl font-bold">
+            Connect your musical universe.
+          </h2>
 
-          <p className="my-4 text-sm text-muted">
-            Authorize SoulSync in Spotify, copy your connection
-            ticket and return here to confirm.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
+            Connect your Spotify account to explore your
+            favorite tracks, artists and albums. After you
+            authorize SoulSync, you will automatically
+            return here.
           </p>
 
-          <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-            <input
-              className="ss-input"
-              type="password"
-              aria-label="Spotify connection ticket"
-              placeholder="Connection ticket"
-              value={ticket}
-              onChange={event => setTicket(event.target.value)}
-            />
-
-            <button
-              className="ss-button"
-              disabled={confirm.isPending || ticket.trim().length !== 43}
-              onClick={() => confirm.mutate()}
-            >
-              Confirm
-            </button>
-          </div>
+          <p className="mt-4 text-xs text-muted">
+            Connecting Spotify is optional. Your SoulSync
+            music profile and playlists work independently.
+          </p>
         </section>
       )}
 
