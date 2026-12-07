@@ -18,6 +18,24 @@ async function bootstrap(): Promise<void> {
   app.use(helmet());
 
   app.useStaticAssets(
+    resolve(process.cwd(), 'uploads', 'covers'),
+    {
+      prefix: '/uploads/covers/',
+      index: false,
+      setHeaders: (response) => {
+        response.setHeader(
+          'Cross-Origin-Resource-Policy',
+          'cross-origin',
+        );
+        response.setHeader(
+          'X-Content-Type-Options',
+          'nosniff',
+        );
+      },
+    },
+  );
+
+  app.useStaticAssets(
     resolve(process.cwd(), 'uploads', 'avatars'),
     {
       prefix: '/uploads/avatars/',

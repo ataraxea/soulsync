@@ -1,107 +1,327 @@
 'use client';
 
 import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Disc3, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Globe,
+  Lock,
+  LogOut,
+  Plus,
+  Settings2,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { api, jsonBody } from '@/lib/api';
-import type { Page, Playlist } from '@/lib/types';
+import type { Playlist } from '@/lib/types';
+import { PlaylistCover } from '@/components/music/playlist-cover';
+import { PlaylistSettings } from '@/components/music/playlist-settings';
+import { PlaylistTrackPicker } from '@/components/music/playlist-track-picker';
+import { PlaylistMembers } from '@/components/music/playlist-members';
+import type { PlaylistMember } from '@/components/music/playlist-members';
+import { PlaylistTracklist } from '@/components/music/playlist-tracklist';
+import type { PlaylistTrackItem } from '@/components/music/playlist-tracklist';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
-interface Track {
-  id: string;
-  title: string;
-  artist: { name: string };
+interface PlaylistDetails extends Playlist {
+  tracks: PlaylistTrackItem[];
+  members: PlaylistMember[];
+  permissions: {
+    role: 'OWNER' | 'MEMBER' | 'VIEWER';
+    canEditTracks: boolean;
+    canManage: boolean;
+  };
 }
 
-interface Details extends Playlist {
-  tracks: { trackId: string; position: number; track: Track }[];
-  permissions: { role: string; canEditTracks: boolean; canManage: boolean };
+interface EditAction {
+  path: string;
+  method: string;
+  body?: unknown;
 }
 
 export default function PlaylistDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const client = useQueryClient();
-  const [selected, setSelected] = useState('');
+  const { user } = useAuth();
+
+  const [panel, setPanel] = useState<'settings' | 'tracks' | null>(null);
+  const [confirmation, setConfirmation] =
+    useState<'delete' | 'leave' | null>(null);
 
   const playlist = useQuery({
     queryKey: ['playlists', id],
-    queryFn: () => api<Details>(`/playlists/${id}`),
-  });
-
-  const catalog = useQuery({
-    queryKey: ['music-catalog', 'tracks'],
-    queryFn: () => api<Page<Track>>('/music/tracks?limit=100'),
-    enabled: playlist.data?.permissions.canEditTracks === true,
+    queryFn: () => api<PlaylistDetails>(`/playlists/${id}`),
   });
 
   const edit = useMutation({
-    mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
-      api(path, { method, body: body === undefined ? undefined : jsonBody(body) }),
-    onSuccess: () => {
-      setSelected('');
-      void client.invalidateQueries({ queryKey: ['playlists'] });
+    mutationFn: ({ path, method, body }: EditAction) =>
+      api(`/playlists/${id}${path}`, {
+        method,
+        body: body === undefined ? undefined : jsonBody(body),
+      }),
+    onSettled: async () => {
+      await client.invalidateQueries({
+        queryKey: ['playlists'],
+      });
     },
   });
 
-  if (playlist.isPending) return <p className="text-muted">Loading playlist...</p>;
-  if (playlist.isError) return <p className="text-red-300">{playlist.error.message}</p>;
+  const destroy = useMutation({
+    mutationFn: () => {
+      if (confirmation === 'leave') {
+        if (!user) throw new Error('Authentication required');
+
+        return api(`/playlists/${id}/members/${user.id}`, {
+          method: 'DELETE',
+        });
+      }
+
+      return api(`/playlists/${id}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      client.removeQueries({
+        queryKey: ['playlists', id],
+        exact: true,
+      });
+
+      void client.invalidateQueries({
+        queryKey: ['playlists'],
+      });
+
+      router.replace('/playlists');
+    },
+  });
+
+  if (playlist.isPending) {
+    return (
+      <div className="space-y-5">
+        <div className="h-64 animate-pulse rounded-3xl bg-raised" />
+        <div className="h-40 animate-pulse rounded-3xl bg-raised" />
+      </div>
+    );
+  }
+
+  if (playlist.isError) {
+    return (
+      <section className="ss-panel p-8">
+        <h1 className="text-3xl font-bold">Playlist unavailable.</h1>
+        <p className="mt-3 text-muted">{playlist.error.message}</p>
+        <Link href="/playlists" className="ss-button mt-6">
+          Back to playlists
+        </Link>
+      </section>
+    );
+  }
 
   const data = playlist.data;
+  const { canManage, canEditTracks, role } = data.permissions;
+  const busy = edit.isPending || destroy.isPending;
+
+  const VisibilityIcon = data.visibility === 'PUBLIC'
+    ? Globe
+    : data.visibility === 'FRIENDS'
+      ? Users
+      : Lock;
+
+  function openPanel(value: 'settings' | 'tracks') {
+    setPanel(previous => previous === value ? null : value);
+  }
 
   return (
     <div className="space-y-7">
-      <section className="flex flex-wrap items-end gap-8 rounded-[30px] bg-violet p-8">
-        <div className="grid size-48 place-items-center rounded-2xl bg-background/25">
-          <Disc3 size={125} strokeWidth={1} className="text-lime" />
+      <Link
+        href="/playlists"
+        className="inline-flex items-center gap-2 text-sm text-muted hover:text-lime"
+      >
+        <ArrowLeft size={18} /> All playlists
+      </Link>
+
+      <section className="relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-br from-violet/35 via-raised to-background p-6 md:p-9">
+        <div className="flex flex-col gap-7 md:flex-row md:items-end">
+          <PlaylistCover
+            name={data.name}
+            src={data.coverUrl}
+            className="w-44 shadow-2xl md:w-56"
+          />
+
+          <div className="min-w-0 flex-1">
+            <div className="ss-eyebrow text-mint">
+              SoulSync collaborative collection
+            </div>
+
+            <h1 className="mt-4 break-words text-5xl font-bold leading-none xl:text-7xl">
+              {data.name}
+            </h1>
+
+            {data.description && (
+              <p className="mt-4 whitespace-pre-wrap break-words text-muted">
+                {data.description}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted">
+              <span className="flex items-center gap-2">
+                <VisibilityIcon size={16} className="text-mint" />
+                {data.visibility.toLowerCase()}
+              </span>
+
+              <span>|</span>
+              <span>{data.tracks.length} tracks</span>
+              <span>|</span>
+              <span>{data.members.length + 1} visible people</span>
+
+              <span className="rounded-full bg-lime/10 px-3 py-1 text-xs font-semibold text-lime">
+                {role === 'OWNER'
+                  ? 'Owner'
+                  : role === 'MEMBER'
+                    ? 'Collaborator'
+                    : 'Read only'}
+              </span>
+            </div>
+          </div>
         </div>
-        <div>
-          <div className="ss-eyebrow">Collaborative playlist</div>
-          <h1 className="mt-3 text-5xl font-bold">{data.name}</h1>
-          <p className="mt-4 text-white/80">{data.description}</p>
-          <p className="mt-3 text-sm">{data.tracks.length} tracks · {data.permissions.role}</p>
+
+        <div className="mt-7 flex flex-wrap gap-3">
+          {canEditTracks && (
+            <button
+              disabled={busy}
+              className="ss-button"
+              onClick={() => openPanel('tracks')}
+            >
+              <Plus size={19} /> Add tracks
+            </button>
+          )}
+
+          {canManage && (
+            <button
+              disabled={busy}
+              className="ss-button-secondary"
+              onClick={() => openPanel('settings')}
+            >
+              <Settings2 size={18} /> Edit playlist
+            </button>
+          )}
+
+          {role === 'MEMBER' && (
+            <button
+              disabled={busy}
+              className="ss-button-secondary"
+              onClick={() => {
+                destroy.reset();
+                setConfirmation('leave');
+              }}
+            >
+              <LogOut size={18} /> Leave playlist
+            </button>
+          )}
         </div>
       </section>
 
-      {data.permissions.canEditTracks && (
-        <div className="flex gap-3">
-          <select className="ss-input" value={selected} onChange={e => setSelected(e.target.value)}>
-            <option value="">Choose a track</option>
-            {catalog.data?.items.filter(t => !data.tracks.some(item => item.trackId === t.id)).map(track => (
-              <option key={track.id} value={track.id}>{track.title} — {track.artist.name}</option>
-            ))}
-          </select>
-          <button disabled={!selected || edit.isPending} className="ss-button"
-            onClick={() => edit.mutate({
-              path: `/playlists/${id}/tracks`,
-              method: 'POST',
-              body: { trackId: selected },
-            })}>
-            <Plus size={18} /> Add
-          </button>
+      {edit.isError && (
+        <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+          {edit.error.message}
         </div>
       )}
 
-      {edit.isError && <p className="text-red-300">{edit.error.message}</p>}
+      {panel === 'settings' && canManage && (
+        <PlaylistSettings
+          playlist={data}
+          onClose={() => setPanel(null)}
+        />
+      )}
 
-      <section className="ss-panel p-5">
-        {data.tracks.map((item, i) => (
-          <div key={item.trackId} className="flex items-center gap-4 border-b border-white/5 py-4">
-            <span className="w-5 text-sm text-muted">{i + 1}</span>
-            <div className="grid size-12 place-items-center rounded-xl bg-violet/25"><Disc3 className="text-violet" /></div>
-            <div className="flex-1">
-              <p className="font-semibold">{item.track.title}</p>
-              <p className="text-sm text-muted">{item.track.artist.name}</p>
-            </div>
-            {data.permissions.canEditTracks && (
-              <button disabled={edit.isPending} aria-label={`Remove ${item.track.title}`} className="p-3 text-muted hover:text-pink"
-                onClick={() => edit.mutate({ path: `/playlists/${id}/tracks/${item.trackId}`, method: 'DELETE' })}>
-                <Trash2 size={18} />
-              </button>
-            )}
+      {panel === 'tracks' && canEditTracks && (
+        <PlaylistTrackPicker
+          selectedIds={data.tracks.map(item => item.trackId)}
+          pending={busy}
+          onClose={() => setPanel(null)}
+          onAdd={trackId => edit.mutate({
+            path: '/tracks',
+            method: 'POST',
+            body: { trackId },
+          })}
+        />
+      )}
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+        <PlaylistTracklist
+          tracks={data.tracks}
+          editable={canEditTracks}
+          pending={busy}
+          onReorder={trackIds => edit.mutate({
+            path: '/tracks/order',
+            method: 'PUT',
+            body: { trackIds },
+          })}
+          onRemove={trackId => edit.mutate({
+            path: `/tracks/${trackId}`,
+            method: 'DELETE',
+          })}
+        />
+
+        <PlaylistMembers
+          owner={data.owner}
+          members={data.members}
+          canManage={canManage}
+          pending={busy}
+          onAdd={userId => edit.mutate({
+            path: `/members/${userId}`,
+            method: 'POST',
+          })}
+          onRemove={userId => edit.mutate({
+            path: `/members/${userId}`,
+            method: 'DELETE',
+          })}
+        />
+      </div>
+
+      {canManage && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-pink/15 p-5">
+          <div>
+            <h3 className="font-semibold text-pink">Delete playlist</h3>
+            <p className="mt-1 text-xs text-muted">
+              Permanently remove this collection for everyone.
+            </p>
           </div>
-        ))}
-        {data.tracks.length === 0 && <p className="p-8 text-center text-muted">Your playlist is empty.</p>}
-      </section>
+
+          <button
+            disabled={busy}
+            onClick={() => {
+              destroy.reset();
+              setConfirmation('delete');
+            }}
+            className="ss-button-secondary text-pink"
+          >
+            <Trash2 size={17} /> Delete
+          </button>
+        </section>
+      )}
+
+      {confirmation && (
+        <ConfirmDialog
+          title={confirmation === 'delete'
+            ? 'Delete this playlist?'
+            : 'Leave this playlist?'}
+          description={confirmation === 'delete'
+            ? `"${data.name}" will be permanently removed for all collaborators.`
+            : `You will lose your editing access to "${data.name}".`}
+          actionLabel={confirmation === 'delete' ? 'Delete' : 'Leave'}
+          pending={destroy.isPending}
+          error={destroy.error?.message}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => destroy.mutate()}
+        />
+      )}
     </div>
   );
 }

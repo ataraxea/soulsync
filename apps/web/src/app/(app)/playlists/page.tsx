@@ -1,9 +1,11 @@
 'use client';
 
+import { PlaylistCover } from '@/components/music/playlist-cover';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Disc3, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { api, jsonBody } from '@/lib/api';
 import type { Page, Playlist } from '@/lib/types';
 
@@ -55,12 +57,13 @@ export default function PlaylistsPage() {
       {playlists.isPending && <p className="text-muted">Loading playlists...</p>}
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {playlists.data?.items.map((playlist, i) => (
+        {playlists.data?.items.map(playlist => (
           <Link key={playlist.id} href={`/playlists/${playlist.id}`} className="ss-panel p-4 hover:border-white/20">
-            <div className="grid aspect-square place-items-center rounded-[18px]"
-              style={{ background: ['#7c5cff', '#ff4fd8', '#a8ff35'][i % 3] }}>
-              <Disc3 size={140} strokeWidth={.9} className="text-background/80" />
-            </div>
+            <PlaylistCover
+                name={playlist.name}
+                src={playlist.coverUrl}
+                className="w-full"
+              />
             <h2 className="mt-5 text-2xl font-bold">{playlist.name}</h2>
             <p className="mt-2 text-sm text-muted">{playlist._count.tracks} tracks · {playlist.visibility.toLowerCase()}</p>
           </Link>

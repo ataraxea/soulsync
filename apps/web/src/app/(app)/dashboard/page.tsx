@@ -1,5 +1,7 @@
 'use client';
 
+import { PlaylistCover } from '@/components/music/playlist-cover';
+
 import { GettingStarted } from '@/components/profile/getting-started';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -190,12 +192,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {playlists.data?.items.map((playlist, i) => (
+          {playlists.data?.items.map(playlist => (
             <Link key={playlist.id} href={`/playlists/${playlist.id}`} className="ss-panel overflow-hidden p-4 hover:border-white/20">
-              <div className="grid aspect-[2/1] place-items-center rounded-2xl"
-                style={{ background: `linear-gradient(135deg, ${colors[i % 3]}, #1a1628)` }}>
-                <Disc3 size={86} strokeWidth={1} className="text-white/70" />
-              </div>
+              <PlaylistCover
+                name={playlist.name}
+                src={playlist.coverUrl}
+                className="w-full"
+              />
               <h3 className="mt-4 text-xl font-bold">{playlist.name}</h3>
               <div className="mt-2 flex items-center gap-3 text-xs text-muted">
                 <span className="flex items-center gap-1"><ListMusic size={14} /> {playlist._count.tracks} tracks</span>
